@@ -1,0 +1,23 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Telldus Connect",
+        "description": "Enter your four API credentials.",
+        "data": {
+          "PublicKey": "Public key",
+          "PrivateKey": "Private key",
+          "Token": "Token",
+          "TokenSecret": "Token secret"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid authentication",
+      "cannot_connect": "Cannot connect or API rate limited"
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured"
+    }
+  }
+}

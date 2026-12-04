@@ -1,0 +1,23 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Telldus Connect",
+        "description": "Ange dina fyra API-nycklar.",
+        "data": {
+          "PublicKey": "Publik nyckel",
+          "PrivateKey": "Privat nyckel",
+          "Token": "Token",
+          "TokenSecret": "Tokenhemlighet"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Ogiltiga autentiseringsuppgifter",
+      "cannot_connect": "Kan inte ansluta eller API-begränsning"
+    },
+    "abort": {
+      "single_instance_allowed": "Redan konfigurerad"
+    }
+  }
+}
