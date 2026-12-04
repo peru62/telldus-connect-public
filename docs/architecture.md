@@ -16,6 +16,10 @@ flowchart TD
   A --> D
 ```
 
+## Cloud prerequisites
+
+An active Telldus Premium subscription and authorized personal OAuth 1.0a credentials are required for cloud access. This integration does not use the TellStick local API. One configuration entry can discover multiple gateways on the same account.
+
 ## Modules
 
 `config_flow.py` validates manually supplied OAuth credentials with a client-list request. `__init__.py` initializes one API client per entry, fetches the three initial lists, registers gateways and forwards platform setup. `api.py` signs GET requests using HMAC-SHA1 against `https://pa-api.telldus.com/json/`. `coordinator.py` validates list payloads, caches rows by cloud ID and reconciles commanded switch state. `adaptive.py` implements the per-endpoint policy; `metrics.py` counts HTTP attempts. `classification.py`, `switch.py`, `sensor.py`, `binary_sensor.py` and `entity.py` expose supported entities. `naming.py` and `name_sync.py` separate identifiers from names. `diagnostic_entities.py` and `diagnostics.py` expose local health information.
