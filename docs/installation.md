@@ -1,0 +1,43 @@
+# Installation and troubleshooting
+
+## Marketplace installation (planned public release)
+
+This path requires a public repository and an approved release. It is not available while the repository is private. On Home Assistant Core 2026.12.0 or later:
+
+1. Open Settings → Marketplace and connect GitHub when prompted.
+2. Open the custom repositories menu, add `https://github.com/peru62/telldus-connect-public` as an integration, and install the approved release.
+3. Follow any restart prompt, then open Settings → Devices & services → Add integration → Telldus Connect.
+4. Enter your own four Telldus credentials as described below. Do not reuse someone else's development credentials.
+
+Official instructions: https://www.home-assistant.io/integrations/marketplace/#custom-repositories
+
+## Manual credentials
+
+Use an account with Telldus cloud API access (Premium may be required; check your subscription). Sign in to the [Telldus API key portal](https://pa-api.telldus.com/keys/showToken) and follow its instructions for generating credentials for your own user if permitted. Copy Public key, Private key, Token and Token secret into the matching integration fields. Do not paste credentials into GitHub, support tickets or diagnostics. If the portal does not offer personal tokens, contact Telldus rather than using shared development keys. Public distribution using this setup is conditional on Telldus confirming the permitted credential model.
+
+## Manual installation and upgrades
+
+See the root README for initial setup. For an update, back up HA, copy only the integration directory, restart HA and verify the version. Do not delete the entry unless necessary. Existing registry IDs may remain unchanged after an upgrade. For a deliberate naming migration, use HA's Recreate entity IDs action per device and update dashboard/automation references.
+
+## Dashboard
+
+Create a dashboard from Settings → Dashboards, edit its raw configuration, and add cards with your own entity IDs. Use Developer tools → Template to list them:
+
+```jinja
+{% for id in integration_entities('telldus_connect') | sort %}
+{{ id }}
+{% endfor %}
+```
+
+## Troubleshooting
+
+| Symptom | Action |
+|---|---|
+| Setup cannot connect | Inspect HA logs; verify credentials, cloud access and rate limiting; stop competing API clients. |
+| 429 | Allow shared cooldown; do not repeatedly restart or refresh. Export diagnostics. |
+| Old temperature | Inspect last_reported; polling the cloud cannot force a physical sensor transmission. |
+| Switch state mismatch | Compare Telldus Live and HA after a poll; verify physical device if safe and possible. |
+| Missing entities | Check Telldus inventory, supported capability types, registry and logs. |
+| Wrong display names | Check explicit HA name overrides; wait for successful poll. |
+
+Protect credentials and HA backups. Do not share `.storage` files. Export diagnostics from the integration menu; review before sharing.
