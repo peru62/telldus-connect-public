@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1 — Marketplace branding correction
+- Add neutral Material Design cloud-sync icons (256 and 512 pixels) with license attribution.
+- No Python runtime changes.
+
 ## 0.8.0 — Initial distribution candidate
 - Clarify Premium subscription, adaptive polling, command behavior, migration and privacy requirements.
 - Independent distribution repository with clean history, MIT license, anonymized tests and default integration branding.
