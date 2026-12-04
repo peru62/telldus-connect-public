@@ -13,7 +13,13 @@ Official instructions: https://www.home-assistant.io/integrations/marketplace/#c
 
 ## Manual credentials
 
-Use an account with Telldus cloud API access (Premium may be required; check your subscription). Sign in to the [Telldus API key portal](https://pa-api.telldus.com/keys/showToken) and follow its instructions for generating credentials for your own user if permitted. Copy Public key, Private key, Token and Token secret into the matching integration fields. Do not paste credentials into GitHub, support tickets or diagnostics. If the portal does not offer personal tokens, contact Telldus rather than using shared development keys. Public distribution using this setup is conditional on Telldus confirming the permitted credential model.
+An active [Telldus Premium subscription](https://telldus.com/en/pages/telldus-live) and working cloud API access are required. The integration itself is free. Sign in to the [Telldus API key portal](https://pa-api.telldus.com/keys/showToken) and follow its instructions for generating credentials for your own user if permitted. Copy Public key, Private key, Token and Token secret into the matching integration fields. Do not paste credentials into GitHub, support tickets or diagnostics. If the portal does not offer personal tokens, contact Telldus rather than using shared development keys. Public distribution using this setup is conditional on Telldus confirming the permitted credential model.
+
+## Expected responsiveness and migration
+
+Device and sensor polling begins at 120 seconds; adaptive target ranges are 60–300 seconds for devices and 90–300 seconds for sensors. Gateway polling targets 300 seconds. External changes may take longer during cloud outages, queues or API cooldown. Switch commands are prioritized but are never automatically replayed. Sensor timestamps reflect reported measurements, not guaranteed fresh readings.
+
+Only one Telldus account entry is supported. Back up Home Assistant and disable competing cloud polling integrations during evaluation. Telldus Connect has its own entity IDs; update affected automations and dashboards before removing the old integration. No local API or interactive OAuth is provided in this version.
 
 ## Manual installation and upgrades
 
