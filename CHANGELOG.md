@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.8.0 — Initial distribution candidate
+- Clarify Premium subscription, adaptive polling, command behavior, migration and privacy requirements.
 - Independent distribution repository with clean history, MIT license, anonymized tests and default integration branding.
 - Manual OAuth credentials; runtime behavior unchanged from 0.7.2.
 
@@ -50,4 +51,4 @@
 ## 0.5.0
 - First Python integration: manual OAuth credentials, switches, sensors, bulk polling and cooldown.
 
-Earlier C# exploration is summarized in the testing notes. These entries describe development deliveries, not public GitHub releases.
+Earlier entries describe development deliveries, not public GitHub releases.
