@@ -1,0 +1,49 @@
+name: Marketplace packaging validation
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Validate repository metadata
+        run: |
+          python - <<'PY'
+          import json, pathlib, re
+          root = pathlib.Path('.')
+          component = root / 'custom_components' / 'telldus_connect'
+          manifest = json.loads((component / 'manifest.json').read_text(encoding='utf-8'))
+          hacs = json.loads((root / 'hacs.json').read_text(encoding='utf-8'))
+          for key in ('domain','name','version','documentation','issue_tracker','codeowners','iot_class'):
+              assert manifest.get(key), f'Missing manifest key: {key}'
+          assert list(manifest) == ['domain', 'name'] + sorted(set(manifest) - {'domain', 'name'})
+          assert manifest['domain'] == component.name
+          assert manifest['name'] == hacs['name']
+          assert re.fullmatch(r'\d+\.\d+\.\d+', manifest['version'])
+          assert re.fullmatch(r'\d{4}\.\d{1,2}\.\d+', hacs['homeassistant'])
+          assert (component / '__init__.py').is_file()
+          assert (root / 'README.md').is_file()
+          assert ('## ' + manifest['version']) in (root / 'CHANGELOG.md').read_text(encoding='utf-8')
+          print('Repository metadata checks passed.')
+          PY
+  hacs:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: HACS validation
+        uses: hacs/action@main
+        with:
+          category: integration
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
