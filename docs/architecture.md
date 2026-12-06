@@ -1,4 +1,4 @@
-# Architecture — 0.7.2
+# Architecture — 0.8.4
 
 ```mermaid
 flowchart TD
@@ -26,7 +26,7 @@ An active Telldus Premium subscription and authorized personal OAuth 1.0a creden
 
 ## Request management
 
-One shared asynchronous lock serializes HTTP calls. Minimum spacing is two seconds after completion, with priority for waiting commands but no preemption of an in-flight call. Commands expire after 30 seconds before sending; each HTTP attempt has a 20-second timeout. Reads make up to three attempts for HTTP 429 only. Commands make one attempt and are never automatically replayed. A 429 sets a shared cooldown of 60, 120, 240 or 300 seconds, extended if Retry-After is longer. HTTP 2xx resets the backoff; payload validation occurs separately. 401/403 is treated as an authentication failure. Other errors propagate to the coordinator. No individual detail endpoints are regularly polled.
+One shared asynchronous lock serializes HTTP calls. Minimum spacing is two seconds after completion, with priority for waiting commands but no preemption of an in-flight call. Commands are FIFO and prioritized over reads, with five seconds minimum between command completion and the next command. Each command has a ten-minute admission-to-send/retry deadline; each HTTP attempt has a 20-second timeout. Reads make up to three attempts for HTTP 429 only. Explicit ON/OFF commands make up to four attempts for HTTP 429 only; other failures are not replayed. A newer state request for the same device supersedes older unsent or retrying commands, which report an explicit error. In-flight HTTP requests cannot be recalled. Pending commands are in memory only. A 429 sets a shared cooldown of 60, 120, 240 or 300 seconds, extended if Retry-After is longer. HTTP 2xx resets the backoff; payload validation occurs separately. 401/403 is treated as an authentication failure. Other errors propagate to the coordinator. No individual detail endpoints are regularly polled.
 
 ## Adaptive policy
 
@@ -36,7 +36,7 @@ One shared asynchronous lock serializes HTTP calls. Minimum spacing is two secon
 | sensors/list | 120 s | 90 s | 300 s | Yes |
 | clients/list | 300 s | 300 s | 300 s | No |
 
-After at least 30 minutes and ten successful polls in a clean window, reduce interval by 15 seconds. Observing a new local 429 doubles the adaptive endpoint interval, bounded to 120–300 seconds. Observing any new global 429 resets the learning window and suspends reductions for two hours. Failed polls reset the clean window. The policy observes cumulative HTTP counters after each logical polling attempt, including recovered retries; it is not an immediate global event callback. The last 50 interval changes are retained per endpoint. Learning is in-memory only. Actual scheduling can differ from target intervals because of HTTP duration, queueing and cooldown.
+After at least 30 minutes and ten successful polls in a clean window, reduce interval by 15 seconds. Observing a new local 429 doubles the adaptive endpoint interval, bounded to 120–300 seconds. Observing any new global 429 resets the learning window and suspends reductions for two hours. Failed polls reset the clean window. The policy observes cumulative HTTP counters after each logical polling attempt, including recovered retries; it is not an immediate global event callback. The last 50 interval changes are retained per endpoint. Each adaptive endpoint raises its learned floor to at least the failed interval plus 15 seconds (capped at 300). Clean reductions respect that floor. After seven continuous clean days at the learned floor, a single 15-second lower probe is permitted. Any observed global 429 or failed poll resets the probe timer. Home Assistant Store persists per-entry floor and current interval, with a ten-second delayed save and flush on successful unload. Invalid stored values fall back to defaults. Restart resets clean timers and HTTP counters and applies a two-hour hold when a learned floor exists. Configuration entry removal removes its storage. No credentials or device data are stored by this feature. Actual scheduling can differ from target intervals because of HTTP duration, queueing and cooldown.
 
 ```mermaid
 flowchart TD
@@ -48,9 +48,13 @@ flowchart TD
   L -- No --> K[Keep interval]
   F -- No --> Z[Reset clean window]
   F -- Yes --> W{Adaptive, hold ended, 30 min and 10 polls?}
-  W -- Yes --> D[Reduce by 15 s to minimum]
+  W -- Yes --> D[Reduce by 15 s to learned floor; seven-day clean reprobe]
   W -- No --> K
 ```
+
+## Production hardening
+
+The normalization boundary validates envelopes, identifiers, measurement arrays and finite values. Duplicate identifiers keep the first row. Malformed identifiable cached rows become unavailable until a valid refresh; a valid empty list is authoritative. Known measurement aliases require compatible units. Unsupported control flags are excluded. Battery sentinel codes 253–255 are decoded separately from percentages. Gateway discovery and parent links are refreshed locally. Missing entities remain registered. Manual reauthentication updates the existing entry for the same account. Successful unload closes the API scheduler and cancels outstanding requests; a transmitted command cannot be recalled. No additional polling endpoints or ignored-device behavior changes.
 
 ## Identity and availability
 
@@ -61,3 +65,7 @@ Each entity uses its own coordinator cache and gateway cache. Cache availability
 ## Diagnostics and privacy
 
 HTTP counts include retries and transport errors. HTTP success rate is not application-level success. Connectivity reflects the latest HTTP attempt. Local diagnostic entities update every five seconds without cloud calls. The export allowlists counts, status, timing, adaptive policy and anonymous measurement ages; HA adds system metadata. Never publish credentials, raw payloads, identifiers, private dashboards or unreviewed diagnostics.
+
+## Discovery diagnostics and security review
+
+Export counts, known capability categories, allowlisted measurement names and units, battery status categories and validation counts. Unknown provider strings are grouped as other rather than exported verbatim. This intentionally trades exact unknown type names for privacy. No cloud telemetry is added. Command discrepancy logs omit cloud device IDs. Unknown control flags are excluded conservatively. A unit change after entity creation yields an unknown measurement until compatible metadata is restored or the integration is reloaded; this avoids silently interpreting a new unit as an old one. Review HA-generated system metadata before sharing diagnostics. Manual reauthentication assumes credentials for the same account; the cloud response does not establish a stable account ID for enforcing this.

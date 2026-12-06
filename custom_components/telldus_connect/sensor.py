@@ -2,7 +2,7 @@ from datetime import datetime,timezone
 import math
 from homeassistant.components.sensor import SensorEntity,SensorDeviceClass,SensorStateClass
 from .entity import TelldusEntity
-from .classification import measurement,measurement_key
+from .classification import measurement,measurement_key,battery_status
 from .naming import object_id, sensor_object_id
 
 async def async_setup_entry(hass,entry,async_add_entities):
@@ -11,6 +11,8 @@ async def async_setup_entry(hass,entry,async_add_entities):
     def discover():
         new = []
         for id,row in (coordinator.data or {}).items():
+            if row.get('_invalid'):
+                continue
             for item in row.get('data',[]):
                 key = (id,*measurement_key(item))
                 if key not in known:
@@ -31,7 +33,7 @@ class TelldusSensor(TelldusEntity,SensorEntity):
         self._attr_native_unit_of_measurement = unit
         if kind:
             self._attr_device_class = SensorDeviceClass(kind)
-            if kind != 'energy': self._attr_state_class = SensorStateClass.MEASUREMENT
+            if kind not in ('energy','precipitation'): self._attr_state_class = SensorStateClass.MEASUREMENT
 
     @property
     def icon(self):
@@ -53,17 +55,20 @@ class TelldusSensor(TelldusEntity,SensorEntity):
     def available(self): return super().available and bool(self.item)
     @property
     def native_value(self):
+        # Never label a changed provider unit with the original entity unit.
+        if measurement(self.item)[1] != self._attr_native_unit_of_measurement:
+            return None
         value = self.item.get('value')
         try:
             number = float(value)
             return number if math.isfinite(number) else None
-        except (ValueError,TypeError): return None
+        except (ValueError,TypeError,OverflowError): return None
     @property
     def extra_state_attributes(self):
         raw = self.item.get('lastUpdated',self.row.get('lastUpdated'))
         try: stamp = datetime.fromtimestamp(float(raw),timezone.utc).isoformat()
         except (ValueError,TypeError,OverflowError,OSError): stamp = None
-        return {'last_reported':stamp,'telldus_scale':self.key[1],'battery_raw':self.row.get('battery')}
+        return {'last_reported':stamp,'telldus_scale':self.key[1],'battery_raw':self.row.get('battery'),'battery_status':battery_status(self.row.get('battery'))}
 
 # Cloud-level diagnostics are separate from physical measurement entities.
 from .diagnostic_entities import DiagnosticEntity

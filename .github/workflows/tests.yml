@@ -13,3 +13,14 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: python -m unittest discover -s tests -v
       - run: python -m compileall -q custom_components tests
+  home-assistant-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install pytest-homeassistant-custom-component
+      - run: python -c "from homeassistant.const import __version__; print('Home Assistant test runtime:', __version__)"
+      - run: python -m pytest ha_tests -v --asyncio-mode=auto

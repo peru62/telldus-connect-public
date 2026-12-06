@@ -10,6 +10,16 @@
           "Token": "Token",
           "TokenSecret": "Token secret"
         }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect Telldus Connect",
+        "description": "Enter valid API credentials for the same Telldus account. Existing entities are retained.",
+        "data": {
+          "PublicKey": "Public key",
+          "PrivateKey": "Private key",
+          "Token": "Token",
+          "TokenSecret": "Token secret"
+        }
       }
     },
     "error": {
@@ -17,7 +27,8 @@
       "cannot_connect": "Cannot connect or API rate limited"
     },
     "abort": {
-      "single_instance_allowed": "Already configured"
+      "single_instance_allowed": "Already configured",
+      "reauth_successful": "Reauthentication successful"
     }
   }
 }

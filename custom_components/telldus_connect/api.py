@@ -1,5 +1,6 @@
 """OAuth signing and shared asynchronous request scheduling (no HA imports)."""
 import asyncio
+from asyncio import current_task, gather
 import base64
 import hashlib
 import hmac
@@ -8,6 +9,7 @@ import logging
 import time
 import uuid
 from .metrics import Metrics
+from collections import deque
 from email.utils import parsedate_to_datetime
 from urllib.parse import quote, urlencode
 
@@ -18,6 +20,7 @@ QUERIES = {'clients/list': {}, 'devices/list': {'supportedMethods':'65535','incl
 class ApiError(Exception): pass
 class AuthError(ApiError): pass
 class RateLimited(ApiError): pass
+class CommandSuperseded(ApiError): pass
 
 def sign(url, query, credentials, nonce=None, timestamp=None):
     enc = lambda x: quote(str(x), safe='~')
@@ -43,27 +46,71 @@ class Api:
         self.failures = 0
         self.commands_waiting = 0
         self.spacing = 2
+        self.command_spacing = 5
+        self.command_lifetime = 600
+        self.command_queue = deque()
+        self.latest_commands = {}
+        self.command_next_request = 0.0
         self.metrics = Metrics()
+        self.closed = False
+        self.active_tasks = set()
+
+    async def async_close(self):
+        self.closed = True
+        current = current_task()
+        tasks = [task for task in self.active_tasks if task is not current and not task.done()]
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await gather(*tasks, return_exceptions=True)
 
     async def request(self, endpoint, query=None, *, command=False, retry=True):
-        query = QUERIES.get(endpoint,{}) if query is None else query
-        deadline = time.monotonic()+30 if command else float('inf')
-        if command: self.commands_waiting += 1
+        if self.closed:
+            raise ApiError('Telldus integration is unloaded')
+        task = current_task()
+        self.active_tasks.add(task)
         try:
-            attempts = 1 if command or not retry else 3
+            return await self._request(endpoint, query, command=command, retry=retry)
+        finally:
+            self.active_tasks.discard(task)
+
+    async def _request(self, endpoint, query=None, *, command=False, retry=True):
+        query = QUERIES.get(endpoint,{}) if query is None else query
+        deadline = time.monotonic()+self.command_lifetime if command else float('inf')
+        state_command = command and endpoint in ('device/turnOn', 'device/turnOff') and 'id' in query
+        device = str(query['id']) if state_command else None
+        ticket = object()
+        if command:
+            self.commands_waiting += 1
+            self.command_queue.append(ticket)
+            if device is not None:
+                self.latest_commands[device] = ticket
+
+        def check_command():
+            if device is not None and self.latest_commands.get(device) is not ticket:
+                raise CommandSuperseded('Command superseded by a newer request for this device')
+            if command and max(time.monotonic(), self.next_request, self.command_next_request) >= deadline:
+                raise ApiError('Command expired before sending or retrying')
+
+        try:
+            attempts = (4 if state_command else 1) if command and retry else (1 if not retry else 3)
             for attempt in range(attempts):
                 while True:
-                    now = time.monotonic()
-                    if now >= deadline or (command and self.next_request >= deadline):
-                        raise ApiError('Command expired before sending')
+                    check_command()
+                    if command and self.command_queue[0] is not ticket:
+                        await asyncio.sleep(.1); continue
                     if not command and self.commands_waiting:
                         await asyncio.sleep(.1); continue
                     async with self.lock:
                         now = time.monotonic()
-                        if now >= deadline: raise ApiError('Command expired before sending')
-                        delay = self.next_request-now
+                        check_command()
+                        delay = max(self.next_request, self.command_next_request if command else 0)-now
                         if delay <= 0 and (command or not self.commands_waiting):
-                            status, headers, body = await self._send(endpoint,query)
+                            try:
+                                status, headers, body = await self._send(endpoint,query)
+                            finally:
+                                if command:
+                                    self.command_next_request = time.monotonic()+self.command_spacing
                             if status == 429:
                                 self.failures += 1
                                 cooldown = max(min(300,60*2**min(3,self.failures-1)),retry_after(headers.get('Retry-After')))
@@ -86,7 +133,11 @@ class Api:
                 if command and data.get('status') != 'success': raise ApiError('Command not confirmed by Telldus')
                 return data
         finally:
-            if command: self.commands_waiting -= 1
+            if command:
+                self.commands_waiting -= 1
+                self.command_queue.remove(ticket)
+                if device is not None and self.latest_commands.get(device) is ticket:
+                    del self.latest_commands[device]
 
     async def _send(self, endpoint, query):
         url = BASE+endpoint

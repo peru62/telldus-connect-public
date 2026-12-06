@@ -1,11 +1,11 @@
 # Installation and troubleshooting
 
-## Marketplace installation (planned public release)
+## Marketplace installation
 
-This path requires a public repository and an approved release. It is not available while the repository is private. On Home Assistant Core 2026.12.0 or later:
+Add the public custom repository and select the v0.8.4 prerelease when available; prereleases may require explicit selection. On Home Assistant Core 2026.12.0 or later:
 
 1. Open Settings → Marketplace and connect GitHub when prompted.
-2. Open the custom repositories menu, add `https://github.com/peru62/telldus-connect-public` as an integration, and install the approved release.
+2. Open the custom repositories menu, add `https://github.com/peru62/telldus-connect-public` as an integration, and install the selected prerelease.
 3. Follow any restart prompt, then open Settings → Devices & services → Add integration → Telldus Connect.
 4. Enter your own four Telldus credentials as described below. Do not reuse someone else's development credentials.
 
@@ -17,13 +17,17 @@ An active [Telldus Premium subscription](https://telldus.com/en/pages/telldus-li
 
 ## Expected responsiveness and migration
 
-Device and sensor polling begins at 120 seconds; adaptive target ranges are 60–300 seconds for devices and 90–300 seconds for sensors. Gateway polling targets 300 seconds. External changes may take longer during cloud outages, queues or API cooldown. Switch commands are prioritized but are never automatically replayed. Sensor timestamps reflect reported measurements, not guaranteed fresh readings.
+Device and sensor polling begins at 120 seconds; adaptive target ranges are 60–300 seconds for devices and 90–300 seconds for sensors. Gateway polling targets 300 seconds. External changes may take longer during cloud outages, queues or API cooldown. Switch commands are prioritized, use five-second spacing and a ten-minute send/retry deadline. Explicit ON/OFF commands retry HTTP 429 up to three times; ambiguous transport failures are not replayed. Learned polling intervals persist across restarts. Sensor timestamps reflect reported measurements, not guaranteed fresh readings.
 
 Only one Telldus account entry is supported. Back up Home Assistant and disable competing cloud polling integrations during evaluation. Telldus Connect has its own entity IDs; update affected automations and dashboards before removing the old integration. No local API or interactive OAuth is provided in this version.
 
 ## Manual installation and upgrades
 
 See the root README for initial setup. For an update, back up HA, copy only the integration directory, restart HA and verify the version. Do not delete the entry unless necessary. Existing registry IDs may remain unchanged after an upgrade. For a deliberate naming migration, use HA's Recreate entity IDs action per device and update dashboard/automation references.
+
+## Reauthentication
+
+If credentials are rejected, use the Home Assistant reauthentication prompt to enter replacement credentials for the same Telldus account. Do not use this flow to migrate to a different account. Existing configuration and registry identities are retained.
 
 ## Dashboard
 

@@ -10,6 +10,16 @@
           "Token": "Token",
           "TokenSecret": "Tokenhemlighet"
         }
+      },
+      "reauth_confirm": {
+        "title": "Återanslut Telldus Connect",
+        "description": "Ange giltiga API-nycklar för samma Telldus-konto. Befintliga enheter behålls.",
+        "data": {
+          "PublicKey": "Publik nyckel",
+          "PrivateKey": "Privat nyckel",
+          "Token": "Token",
+          "TokenSecret": "Tokenhemlighet"
+        }
       }
     },
     "error": {
@@ -17,7 +27,8 @@
       "cannot_connect": "Kan inte ansluta eller API-begränsning"
     },
     "abort": {
-      "single_instance_allowed": "Redan konfigurerad"
+      "single_instance_allowed": "Redan konfigurerad",
+      "reauth_successful": "Återautentisering lyckades"
     }
   }
 }

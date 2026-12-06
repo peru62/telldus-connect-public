@@ -2,7 +2,7 @@
 
 An independent custom integration developed and maintained by Peter Rundberg for Telldus Live cloud devices and sensors, with automatic discovery, shared API rate limiting and adaptive polling.
 
-**Version 0.8.1 — initial distribution candidate.** Independent community integration; not an official Telldus product.
+**Version 0.8.4 — public prerelease candidate for evaluation.** Automated tests and initial live acceptance checks passed; extended reliability testing is ongoing. Independent community integration; not an official Telldus product.
 
 ## Features
 
@@ -21,7 +21,7 @@ An independent custom integration developed and maintained by Peter Rundberg for
 - Four personal OAuth 1.0a credentials: public key, private key, token and token secret. Use only credentials you are authorized to use. Interactive account authorization is not yet available.
 - One Telldus account/configuration entry per Home Assistant instance; multiple gateways associated with that account can be discovered.
 
-Marketplace installation via the custom repository is available after the repository and release are public. See [installation and credential setup](docs/installation.md).
+Marketplace installation is available through the public custom repository, not a catalog listing. See [Marketplace installation and credential setup](docs/installation.md).
 
 For manual installation:
 
@@ -40,9 +40,13 @@ See [installation and troubleshooting](docs/installation.md) for updates, dashbo
 | Sensor measurements | 120 s | 90–300 s |
 | Gateway status | 300 s | Fixed |
 
-These are scheduling targets, not guaranteed maximum update delays. Changes made outside Home Assistant are detected by polling; the cloud may itself hold older sensor readings. Rate limiting, request duration and outages can delay updates further. Switch commands from Home Assistant receive priority without waiting for the next scheduled poll, but remain subject to API availability and cooldown. Commands expire if not sent within 30 seconds and are not automatically replayed.
+These are scheduling targets, not guaranteed maximum update delays. Changes made outside Home Assistant are detected by polling; the cloud may itself hold older sensor readings. Rate limiting, request duration and outages can delay updates further. Switch commands from Home Assistant receive priority without waiting for the next scheduled poll, but remain subject to API availability and cooldown. Switch commands are FIFO, with five seconds between command completion and the next command and a ten-minute send/retry deadline. Explicit ON/OFF commands retry HTTP 429 up to three times, respecting shared cooldown and Retry-After. Newer requests for the same device supersede older unsent or retrying requests; superseded requests report an error. Ambiguous transport failures are not replayed. Pending commands are not persisted across restarts.
 
-Adaptive polling and shared cooldown are automatic; learned intervals reset on restart. A successful cloud command is not proof of physical device operation. This is a cloud-only integration, not a local or real-time control system.
+Adaptive polling and shared cooldown are automatic; learned minimum and current intervals are saved per configuration entry and restored on restart. A local 429 raises the learned minimum one 15-second step above the failed interval (capped at 300 seconds); a cautious lower-bound probe requires seven uninterrupted clean days at the learned floor. A restart resets the clean-day timer and applies a two-hour learning hold for learned boundaries. A successful cloud command is not proof of physical device operation. This is a cloud-only integration, not a local or real-time control system.
+
+## Robust discovery
+
+Bulk responses are normalized independently; invalid envelopes fail the refresh and identifiable malformed rows are isolated. Missing devices become unavailable rather than being automatically deleted. Known weather and power measurement aliases are classified only with compatible units; unknown measurements remain generic. Unsupported control capabilities are not exposed as switches. Ignored-device retrieval is unchanged. Diagnostics contain aggregate discovery counts, known capability categories and allowlisted measurement types/units, not raw records or arbitrary provider strings. Replace revoked credentials using Home Assistant reauthentication for the same Telldus account. Never use reauthentication to migrate to a different account.
 
 ## Before migrating
 
@@ -56,11 +60,11 @@ Avoid running Telldus Connect alongside the built-in Telldus Live cloud integrat
 
 ## Current limitations
 
-Supported controls are on/off switches and supported numeric sensor measurements. Discovery depends on capabilities reported by Telldus; not every Telldus device is supported. No interactive OAuth authorization, dedicated reauthentication UI, local API, cloud push, dimmer/cover controls or nonnumeric sensor support. A cloud-accepted switch command does not prove physical reception. Old sensor measurements may remain available; use the `last_reported` attribute to assess freshness. Adaptive intervals and statistics reset on restart. 
+Supported controls are on/off switches and supported numeric sensor measurements. Discovery depends on capabilities reported by Telldus; not every Telldus device is supported. Manual credential reauthentication is supported; no interactive OAuth authorization, local API, cloud push, dimmer/cover controls or nonnumeric sensor support. A cloud-accepted switch command does not prove physical reception. Old sensor measurements may remain available; use the `last_reported` attribute to assess freshness. HTTP statistics and clean learning windows reset on restart; learned boundaries and current intervals persist.
 
 ## Support and privacy
 
-Use the [distribution repository issues](https://github.com/peru62/telldus-connect-public/issues) for bug reports once it is public. Review diagnostics and logs before sharing; never include credentials, raw API payloads, device identifiers or private configuration. Credentials are stored in the Home Assistant configuration entry; protect backups and configuration access. No guarantee of uninterrupted service or suitability for safety-critical control is made.
+Use the [distribution repository issues](https://github.com/peru62/telldus-connect-public/issues) for bug reports. Review diagnostics and logs before sharing; never include credentials, raw API payloads, device identifiers or private configuration. Credentials are stored in the Home Assistant configuration entry; protect backups and configuration access. No guarantee of uninterrupted service or suitability for safety-critical control is made.
 
 ## Status and rights
 

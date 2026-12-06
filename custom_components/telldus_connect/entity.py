@@ -34,4 +34,4 @@ class TelldusEntity(CoordinatorEntity):
     @property
     def available(self):
         gateway = (self.gateway.data or {}).get(str(self.row.get('client')), {})
-        return bool(self.row) and self.coordinator.cache_available and self.gateway.cache_available and str(gateway.get('online','1')) != '0' and str(self.row.get('online','1')) != '0'
+        return bool(self.row) and not self.row.get('_invalid') and not gateway.get('_invalid') and self.coordinator.cache_available and self.gateway.cache_available and (not self.row.get('client') or bool(gateway)) and str(gateway.get('online','1')) != '0' and str(self.row.get('online','1')) != '0'

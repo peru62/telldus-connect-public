@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.4 — Production hardening prerelease
+- FIFO switch scheduling, five-second command spacing, ten-minute deadline, bounded explicit HTTP 429 retries and supersession of pending commands.
+- Persistent adaptive polling boundaries, with cautious re-probing after seven clean days.
+- Bulk response normalization, malformed-record isolation, extended measurement classification and conservative device capabilities.
+- Dynamic gateway relationship repair, manual credential reauthentication, cancellation on unload and privacy-safe aggregate discovery diagnostics.
+- Automated standalone and Home Assistant runtime tests, synthetic normalization stress tests and initial live acceptance on HA 2026.12.0. Extended live reliability and fresh-install verification remain pending.
+- Manual authorized personal credentials only; interactive OAuth and public application credentials are not included.
+
 ## 0.8.1 — Marketplace branding correction
 - Add neutral Material Design cloud-sync icons (256 and 512 pixels) with license attribution.
 - No Python runtime changes.

@@ -26,7 +26,7 @@ class GatewayOnline(DiagnosticEntity, BinarySensorEntity):
 
     @property
     def available(self):
-        return self.gateway.cache_available and self.gateway_id in (self.gateway.data or {})
+        return self.gateway.cache_available and self.gateway_id in (self.gateway.data or {}) and not (self.gateway.data or {}).get(self.gateway_id,{}).get('_invalid')
     @property
     def is_on(self):
         value = str((self.gateway.data or {}).get(self.gateway_id,{}).get('online','')).lower()

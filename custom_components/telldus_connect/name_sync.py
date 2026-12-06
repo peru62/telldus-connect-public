@@ -10,6 +10,8 @@ def sync_names(hass, entry, coordinator):
         return
     registry = dr.async_get(hass)
     for cloud_id, row in (coordinator.data or {}).items():
+        if row.get('_invalid'):
+            continue
         try:
             device_id = dr.async_get_device_id_by_identifier(
                 hass, (DOMAIN, f"{coordinator.key}:{cloud_id}"),
