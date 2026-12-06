@@ -62,9 +62,10 @@ class LocalTests(unittest.IsolatedAsyncioTestCase):
         session=FakeSession([FakeResponse(429,'')]);client=api.Api(session,CREDS)
         with self.assertRaises(api.RateLimited): await client.request('clients/list',retry=False)
         self.assertEqual(session.calls,1)
-    async def test_command_429_no_replay(self):
+    async def test_command_429_expiry(self):
         session=FakeSession([FakeResponse(429,'',{'Retry-After':'90'})]);client=api.Api(session,CREDS)
-        with self.assertRaises(api.RateLimited): await client.request('device/turnOn',{'id':'1'},command=True)
+        client.command_lifetime=30
+        with self.assertRaises(api.ApiError): await client.request('device/turnOn',{'id':'1'},command=True)
         self.assertEqual(session.calls,1);self.assertGreater(client.cooldown_until-time.monotonic(),89)
         with self.assertRaises(api.ApiError): await client.request('device/turnOff',{'id':'1'},command=True)
         self.assertEqual(session.calls,1)
