@@ -1,8 +1,8 @@
-# Architecture — 0.8.4
+# Architecture — 0.9.0
 
 ```mermaid
 flowchart TD
-  HA[Home Assistant] --> S[Switch commands]
+  HA[Home Assistant] --> S[Device commands]
   HA --> C[Three data update coordinators]
   C --> A[Adaptive policies]
   C --> R[Shared API client]
@@ -22,11 +22,11 @@ An active Telldus Premium subscription and authorized personal OAuth 1.0a creden
 
 ## Modules
 
-`config_flow.py` validates manually supplied OAuth credentials with a client-list request. `__init__.py` initializes one API client per entry, fetches the three initial lists, registers gateways and forwards platform setup. `api.py` signs GET requests using HMAC-SHA1 against `https://pa-api.telldus.com/json/`. `coordinator.py` validates list payloads, caches rows by cloud ID and reconciles commanded switch state. `adaptive.py` implements the per-endpoint policy; `metrics.py` counts HTTP attempts. `classification.py`, `switch.py`, `sensor.py`, `binary_sensor.py` and `entity.py` expose supported entities. `naming.py` and `name_sync.py` separate identifiers from names. `diagnostic_entities.py` and `diagnostics.py` expose local health information.
+`config_flow.py` validates manually supplied OAuth credentials with a client-list request. `__init__.py` initializes one API client per entry, fetches the three initial lists, registers gateways and forwards platform setup. `api.py` signs GET requests using HMAC-SHA1 against `https://pa-api.telldus.com/json/`. `coordinator.py` validates list payloads, caches rows by cloud ID and reconciles commanded switch and dimmer state. `adaptive.py` implements the per-endpoint policy; `metrics.py` counts HTTP attempts. `classification.py`, `switch.py`, `light.py`, `cover.py`, `control.py`, `sensor.py`, `binary_sensor.py` and `entity.py` expose supported entities. `naming.py` and `name_sync.py` separate identifiers from names. `diagnostic_entities.py` and `diagnostics.py` expose local health information.
 
 ## Request management
 
-One shared asynchronous lock serializes HTTP calls. Minimum spacing is two seconds after completion, with priority for waiting commands but no preemption of an in-flight call. Commands are FIFO and prioritized over reads, with five seconds minimum between command completion and the next command. Each command has a ten-minute admission-to-send/retry deadline; each HTTP attempt has a 20-second timeout. Reads make up to three attempts for HTTP 429 only. Explicit ON/OFF commands make up to four attempts for HTTP 429 only; other failures are not replayed. A newer state request for the same device supersedes older unsent or retrying commands, which report an explicit error. In-flight HTTP requests cannot be recalled. Pending commands are in memory only. A 429 sets a shared cooldown of 60, 120, 240 or 300 seconds, extended if Retry-After is longer. HTTP 2xx resets the backoff; payload validation occurs separately. 401/403 is treated as an authentication failure. Other errors propagate to the coordinator. No individual detail endpoints are regularly polled.
+One shared asynchronous lock serializes HTTP calls. Minimum spacing is two seconds after completion, with priority for waiting commands but no preemption of an in-flight call. Commands are FIFO and prioritized over reads, with five seconds minimum between command completion and the next command. Switch/dimmer commands have a ten-minute admission-to-send/retry deadline. Cover up/down/stop commands have a 15-second admission-to-send deadline. Each HTTP attempt has a 20-second timeout. STOP is inserted ahead of waiting commands, cancels older unsent movements for its device and remains ahead of subsequent movement requests, but cannot bypass cooldown, spacing or in-flight calls. Reads make up to three attempts for HTTP 429 only. Explicit ON/OFF/dim commands make up to four attempts for HTTP 429 only; other failures are not replayed. A newer state request for the same device supersedes older unsent or retrying commands, which report an explicit error. In-flight HTTP requests cannot be recalled. Pending commands are in memory only. A 429 sets a shared cooldown of 60, 120, 240 or 300 seconds, extended if Retry-After is longer. HTTP 2xx resets the backoff; payload validation occurs separately. 401/403 is treated as an authentication failure. Other errors propagate to the coordinator. No individual detail endpoints are regularly polled.
 
 ## Adaptive policy
 
@@ -60,7 +60,7 @@ The normalization boundary validates envelopes, identifiers, measurement arrays 
 
 Default IDs: `switch.telldus_connect_device<cloud-id>`, `sensor.telldus_connect_sensor<cloud-id>_temperature`, `binary_sensor.telldus_connect_client<cloud-id>_online`. Nonzero measurement scales receive a suffix. Registry unique IDs use the provider ID and measurement key; diagnostic IDs use gateway or config-entry identity. HA may retain or customize entity IDs. Provider names are synchronized after successful polls, preserving `name_by_user`. Display names have no integration prefix except the separate Telldus Connect API diagnostic device.
 
-Each entity uses its own coordinator cache and gateway cache. Cache availability remains true after successful updates or within 300 seconds of the last success following a failed refresh; explicit offline flags or missing rows affect availability. The grace period is evaluated when HA writes state, not by a dedicated deadline timer. Measurement age is distinct from transport availability. A successful command updates the commanded cache; a later poll reconciles it with the cloud state, not necessarily physical state.
+Each entity uses its own coordinator cache and gateway cache. Cache availability remains true after successful updates or within 300 seconds of the last success following a failed refresh; explicit offline flags or missing rows affect availability. The grace period is evaluated when HA writes state, not by a dedicated deadline timer. Measurement age is distinct from transport availability. A successful switch/dimmer command updates the commanded cache; a later poll reconciles it with the cloud state, not necessarily physical state.
 
 ## Diagnostics and privacy
 
@@ -69,3 +69,4 @@ HTTP counts include retries and transport errors. HTTP success rate is not appli
 ## Discovery diagnostics and security review
 
 Export counts, known capability categories, allowlisted measurement names and units, battery status categories and validation counts. Unknown provider strings are grouped as other rather than exported verbatim. This intentionally trades exact unknown type names for privacy. No cloud telemetry is added. Command discrepancy logs omit cloud device IDs. Unknown control flags are excluded conservatively. A unit change after entity creation yields an unknown measurement until compatible metadata is restored or the integration is reloaded; this avoids silently interpreting a new unit as an old one. Review HA-generated system metadata before sharing diagnostics. Manual reauthentication assumes credentials for the same account; the cloud response does not establish a stable account ID for enforcing this.
+

@@ -33,7 +33,11 @@ class TelldusSensor(TelldusEntity,SensorEntity):
         self._attr_native_unit_of_measurement = unit
         if kind:
             self._attr_device_class = SensorDeviceClass(kind)
-            if kind not in ('energy','precipitation'): self._attr_state_class = SensorStateClass.MEASUREMENT
+            if kind == 'precipitation' and self.key[0].lower() == 'rtot':
+                self._attr_state_class = SensorStateClass.TOTAL_INCREASING
+            elif kind not in ('energy','precipitation'): self._attr_state_class = SensorStateClass.MEASUREMENT
+        elif self.key[0].lower() == 'uv' and unit == 'UV index':
+            self._attr_state_class = SensorStateClass.MEASUREMENT
 
     @property
     def icon(self):
@@ -95,3 +99,4 @@ class CloudMetric(DiagnosticEntity,SensorEntity):
     def native_value(self):
         if self.key == 'last_success': return self.api.metrics.last_success
         return self.api.metrics.snapshot()[self.key]
+

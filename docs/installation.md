@@ -2,7 +2,7 @@
 
 ## Marketplace installation
 
-Add the public custom repository and select the v0.8.4 prerelease when available; prereleases may require explicit selection. On Home Assistant Core 2026.12.0 or later:
+Add the public custom repository and select the v0.9.0 prerelease when available; prereleases may require explicit selection. On Home Assistant Core 2026.12.0 or later:
 
 1. Open Settings → Marketplace and connect GitHub when prompted.
 2. Open the custom repositories menu, add `https://github.com/peru62/telldus-connect-public` as an integration, and install the selected prerelease.
@@ -17,7 +17,7 @@ An active [Telldus Premium subscription](https://telldus.com/en/pages/telldus-li
 
 ## Expected responsiveness and migration
 
-Device and sensor polling begins at 120 seconds; adaptive target ranges are 60–300 seconds for devices and 90–300 seconds for sensors. Gateway polling targets 300 seconds. External changes may take longer during cloud outages, queues or API cooldown. Switch commands are prioritized, use five-second spacing and a ten-minute send/retry deadline. Explicit ON/OFF commands retry HTTP 429 up to three times; ambiguous transport failures are not replayed. Learned polling intervals persist across restarts. Sensor timestamps reflect reported measurements, not guaranteed fresh readings.
+Device and sensor polling begins at 120 seconds; adaptive target ranges are 60–300 seconds for devices and 90–300 seconds for sensors. Gateway polling targets 300 seconds. External changes may take longer during cloud outages, queues or API cooldown. Switch and dimmer commands are prioritized; explicit HTTP 429 responses may retry under shared cooldown, but ambiguous transport failures are not replayed. Cover commands expire after 15 seconds before dispatch and are not replayed. STOP is prioritized but cannot bypass cooldown or in-flight traffic. Use local controls for safe physical stopping. See [device coverage](device-coverage.md). Sensor timestamps reflect reported measurements, not guaranteed fresh readings.
 
 Only one Telldus account entry is supported. Back up Home Assistant and disable competing cloud polling integrations during evaluation. Telldus Connect has its own entity IDs; update affected automations and dashboards before removing the old integration. No local API or interactive OAuth is provided in this version.
 

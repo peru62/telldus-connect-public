@@ -2,14 +2,14 @@
 
 An independent custom integration developed and maintained by Peter Rundberg for Telldus Live cloud devices and sensors, with automatic discovery, shared API rate limiting and adaptive polling.
 
-**Version 0.8.4 — public prerelease candidate for evaluation.** Automated tests and initial live acceptance checks passed; extended reliability testing is ongoing. Independent community integration; not an official Telldus product.
+**Version 0.9.0 — public prerelease for extended device coverage.** New device categories have automated test coverage; physical validation is pending.
 
 ## Features
 
-- Discover TellStick gateways, on/off switches and numerical sensor measurements using bulk cloud requests.
+- Discover TellStick gateways, on/off switches, brightness-only dimmers, directional covers, read-only binary sensors and numerical measurements using bulk cloud requests.
 - Temperature, humidity and other recognized numerical measurement classes; generic fallback for unknown measurements.
 - Stable identifier-based default entity IDs, with display names synchronized from Telldus.
-- Prioritized switch commands, shared HTTP 429 cooldown and automatic read recovery.
+- Prioritized device commands, shared HTTP 429 cooldown and automatic read recovery.
 - Adaptive device and sensor polling, independent cached data and measurement timestamps.
 - Gateway and API diagnostics, downloadable diagnostic JSON, English and Swedish setup translations.
 
@@ -40,7 +40,7 @@ See [installation and troubleshooting](docs/installation.md) for updates, dashbo
 | Sensor measurements | 120 s | 90–300 s |
 | Gateway status | 300 s | Fixed |
 
-These are scheduling targets, not guaranteed maximum update delays. Changes made outside Home Assistant are detected by polling; the cloud may itself hold older sensor readings. Rate limiting, request duration and outages can delay updates further. Switch commands from Home Assistant receive priority without waiting for the next scheduled poll, but remain subject to API availability and cooldown. Switch commands are FIFO, with five seconds between command completion and the next command and a ten-minute send/retry deadline. Explicit ON/OFF commands retry HTTP 429 up to three times, respecting shared cooldown and Retry-After. Newer requests for the same device supersede older unsent or retrying requests; superseded requests report an error. Ambiguous transport failures are not replayed. Pending commands are not persisted across restarts.
+These are scheduling targets, not guaranteed maximum update delays. Changes made outside Home Assistant are detected by polling; the cloud may itself hold older sensor readings. Rate limiting, request duration and outages can delay updates further. Switch commands from Home Assistant receive priority without waiting for the next scheduled poll, but remain subject to API availability and cooldown. Switch and dimmer commands are FIFO, with five seconds between command completion and the next command and a ten-minute send/retry deadline. Explicit ON/OFF and brightness commands retry HTTP 429 up to three times, respecting shared cooldown and Retry-After. Cover movements and STOP have a 15-second admission-to-dispatch limit and are not replayed. STOP takes priority over queued commands and supersedes older unsent movements for that device, but cannot preempt in-flight requests or bypass cooldown and spacing. A cloud STOP is not a safety mechanism; use local controls and physical supervision. Newer requests for the same device supersede older unsent or retrying requests; superseded requests report an error. Ambiguous transport failures are not replayed. Pending commands are not persisted across restarts.
 
 Adaptive polling and shared cooldown are automatic; learned minimum and current intervals are saved per configuration entry and restored on restart. A local 429 raises the learned minimum one 15-second step above the failed interval (capped at 300 seconds); a cautious lower-bound probe requires seven uninterrupted clean days at the learned floor. A restart resets the clean-day timer and applies a two-hour learning hold for learned boundaries. A successful cloud command is not proof of physical device operation. This is a cloud-only integration, not a local or real-time control system.
 
@@ -54,13 +54,14 @@ Avoid running Telldus Connect alongside the built-in Telldus Live cloud integrat
 
 ## Documentation
 
+- [Device coverage and validation](docs/device-coverage.md)
 - [Architecture and API scheduling](docs/architecture.md)
 - [Functional requirements and use cases](docs/requirements.md)
 - [Changelog](CHANGELOG.md)
 
 ## Current limitations
 
-Supported controls are on/off switches and supported numeric sensor measurements. Discovery depends on capabilities reported by Telldus; not every Telldus device is supported. Manual credential reauthentication is supported; no interactive OAuth authorization, local API, cloud push, dimmer/cover controls or nonnumeric sensor support. A cloud-accepted switch command does not prove physical reception. Old sensor measurements may remain available; use the `last_reported` attribute to assess freshness. HTTP statistics and clean learning windows reset on restart; learned boundaries and current intervals persist.
+Supported controls are on/off switches, dimmable lights with explicit on/off/dim capabilities, and covers with up/down and optional stop; binary sensors require an explicit zero-method record and recognize states 1/2 only. Covers have no physical position feedback. RGBW, thermostats, bell-only and ambiguous capabilities are not exposed as controls. Manual credential reauthentication is supported; no interactive OAuth authorization, local API, cloud push or arbitrary nonnumeric measurement support. A cloud-accepted switch command does not prove physical reception. Old sensor measurements may remain available; use the `last_reported` attribute to assess freshness. HTTP statistics and clean learning windows reset on restart; learned boundaries and current intervals persist.
 
 ## Support and privacy
 

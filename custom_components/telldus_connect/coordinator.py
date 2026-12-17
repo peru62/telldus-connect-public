@@ -48,7 +48,9 @@ class TelldusCoordinator(DataUpdateCoordinator):
                 self.pending.pop(id,None)
                 continue
             actual = str(result.get(id,{}).get('state'))
-            if actual != expected: _LOG.warning('Telldus commanded switch state differs from cloud state')
+            if isinstance(expected, tuple):
+                actual = (actual, str(result.get(id,{}).get('statevalue')))
+            if actual != expected: _LOG.warning('Telldus commanded device state differs from cloud state')
             self.pending.pop(id,None)
         return result
 
@@ -56,3 +58,4 @@ class TelldusCoordinator(DataUpdateCoordinator):
     def cache_available(self):
         # Short failures retain data; after a failed refresh with an old cache mark unavailable.
         return self.last_success is not None and (self.last_update_success or time.monotonic()-self.last_success <= 300)
+

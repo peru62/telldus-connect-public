@@ -1,7 +1,7 @@
 """Validate bulk payloads at the boundary, with independent record isolation."""
 import math
 from collections import Counter
-from .classification import measurement, measurement_key, is_switch
+from .classification import measurement, measurement_key, device_kind
 
 class InvalidPayload(ValueError):
     pass
@@ -95,10 +95,8 @@ def normalize_list(payload, key, previous=None):
                 row['data'] = list(old_items.values())
                 row['_invalid'] = True
         elif key == 'device':
-            if is_switch(row):
-                counts['supported_switches'] += 1
-            else:
-                counts['unsupported_devices'] += 1
+            kind = device_kind(row)
+            counts[{'switch':'supported_switches','light':'supported_lights','cover':'supported_covers','binary_sensor':'supported_binary_sensors'}.get(kind,'unsupported_devices')] += 1
         result[id] = row
     if rows and not result:
         raise InvalidPayload('Bulk list contains no usable records')
@@ -109,3 +107,4 @@ def normalize_list(payload, key, previous=None):
             if id not in result:
                 result[id] = dict(row, _invalid=True)
     return result, dict(counts)
+

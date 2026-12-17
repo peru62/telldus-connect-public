@@ -48,6 +48,7 @@ class Api:
         self.spacing = 2
         self.command_spacing = 5
         self.command_lifetime = 600
+        self.movement_lifetime = 15
         self.command_queue = deque()
         self.latest_commands = {}
         self.command_next_request = 0.0
@@ -76,18 +77,22 @@ class Api:
 
     async def _request(self, endpoint, query=None, *, command=False, retry=True):
         query = QUERIES.get(endpoint,{}) if query is None else query
-        deadline = time.monotonic()+self.command_lifetime if command else float('inf')
-        state_command = command and endpoint in ('device/turnOn', 'device/turnOff') and 'id' in query
-        device = str(query['id']) if state_command else None
+        movement = command and endpoint in ('device/up', 'device/down', 'device/stop')
+        urgent = movement and endpoint == 'device/stop'
+        lifetime = self.movement_lifetime if movement else self.command_lifetime
+        deadline = time.monotonic()+lifetime if command else float('inf')
+        state_command = command and endpoint in ('device/turnOn', 'device/turnOff', 'device/dim') and 'id' in query
+        device = str(query['id']) if (state_command or movement) and 'id' in query else None
         ticket = object()
         if command:
             self.commands_waiting += 1
-            self.command_queue.append(ticket)
+            if urgent: self.command_queue.appendleft(ticket)
+            else: self.command_queue.append(ticket)
             if device is not None:
                 self.latest_commands[device] = ticket
 
         def check_command():
-            if device is not None and self.latest_commands.get(device) is not ticket:
+            if device is not None and not urgent and self.latest_commands.get(device) is not ticket:
                 raise CommandSuperseded('Command superseded by a newer request for this device')
             if command and max(time.monotonic(), self.next_request, self.command_next_request) >= deadline:
                 raise ApiError('Command expired before sending or retrying')
@@ -105,7 +110,7 @@ class Api:
                         now = time.monotonic()
                         check_command()
                         delay = max(self.next_request, self.command_next_request if command else 0)-now
-                        if delay <= 0 and (command or not self.commands_waiting):
+                        if delay <= 0 and ((command and self.command_queue[0] is ticket) or (not command and not self.commands_waiting)):
                             try:
                                 status, headers, body = await self._send(endpoint,query)
                             finally:
@@ -155,3 +160,4 @@ class Api:
         finally:
             self.metrics.record(endpoint,status,(time.monotonic()-started)*1000)
             self.next_request = time.monotonic()+self.spacing
+

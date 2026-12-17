@@ -1,6 +1,6 @@
 """Privacy-safe aggregate discovery summaries. No provider-supplied free text."""
 from collections import Counter
-from .classification import measurement, is_switch, battery_status
+from .classification import measurement, device_kind, battery_status
 
 KNOWN_TYPES = frozenset(('temp','temperature','humidity','rrate','rtot','wdir','wavg','wgust','uv','watt','lum','dewp','barpress','power','energy','battery','lux','light','illuminance'))
 KNOWN_UNITS = frozenset(('°C','°F','%','mm/h','mm','m/s','km/h','°','UV index','W','kW','lx','lux','kPa','hPa','Pa','Wh','kWh'))
@@ -22,7 +22,7 @@ def summarize(clients, devices, sensors):
         if row.get('_invalid'):
             counts['invalid_cached_devices'] += 1
             continue
-        counts['supported_switches' if is_switch(row) else 'unsupported_devices'] += 1
+        counts[{'switch':'supported_switches','light':'supported_lights','cover':'supported_covers','binary_sensor':'supported_binary_sensors'}.get(device_kind(row),'unsupported_devices')] += 1
         raw = row.get('methods')
         try:
             if type(raw) not in (str,int):
@@ -56,3 +56,4 @@ def summarize(clients, devices, sensors):
     for rows in (devices,sensors):
         counts['missing_gateway_links'] += sum(bool(r.get('client')) and r['client'] not in clients for r in rows.values())
     return {'counts':dict(counts),'capabilities':dict(capabilities),'measurement_types':dict(types),'measurement_units':dict(units),'unclassified_measurements':dict(combinations),'battery_statuses':dict(batteries)}
+

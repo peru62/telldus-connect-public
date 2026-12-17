@@ -127,3 +127,60 @@ async def test_manual_reauth(hass, configured):
     assert result['reason']=='reauth_successful'
     assert entry.data['Token']=='replacement-token'
     assert hass.states.get(SWITCH).state=='off'
+
+
+@pytest.mark.asyncio
+async def test_extended_device_platforms_and_commands(hass, configured, cloud):
+    entry,mocked = configured
+    cloud['devices/list']['device'] += [
+        {'id':10002,'client':30001,'name':'Dimmer','methods':51,'state':16,'statevalue':120},
+        {'id':10003,'client':30001,'name':'Cover','methods':896,'state':256},
+        {'id':10004,'client':30001,'name':'Contact','methods':0,'state':1},
+        {'id':10005,'client':30001,'name':'Unsupported','methods':1027,'state':1},
+    ]
+    await entry.runtime_data['device'].async_refresh()
+    await hass.async_block_till_done()
+    light='light.telldus_connect_device10002'
+    cover='cover.telldus_connect_device10003'
+    contact='binary_sensor.telldus_connect_device10004'
+    assert hass.states.get(light).state == 'on'
+    assert hass.states.get(light).attributes['brightness'] == 120
+    assert hass.states.get(cover).state == 'unknown'
+    assert hass.states.get(contact).state == 'on'
+    assert hass.states.get('switch.telldus_connect_device10005') is None
+    await hass.services.async_call('light','turn_on',{'entity_id':light,'brightness':180},blocking=True)
+    mocked.assert_any_await('device/dim',{'id':'10002','level':'180'},command=True)
+    assert hass.states.get(light).attributes['brightness'] == 180
+    await hass.services.async_call('cover','open_cover',{'entity_id':cover},blocking=True)
+    mocked.assert_any_await('device/up',{'id':'10003'},command=True)
+    await hass.services.async_call('cover','stop_cover',{'entity_id':cover},blocking=True)
+    mocked.assert_any_await('device/stop',{'id':'10003'},command=True)
+    cloud['devices/list']['device'][1].update(state=16,statevalue=85)
+    cloud['devices/list']['device'][3]['state']=2
+    await entry.runtime_data['device'].async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(light).attributes['brightness']==85
+    assert hass.states.get(contact).state=='off'
+
+@pytest.mark.asyncio
+async def test_cover_capabilities_and_sensor_battery(hass, configured, cloud):
+    entry,mocked=configured
+    cloud['devices/list']['device'].append({'id':10003,'client':30001,'name':'Cover','methods':384,'state':128})
+    cloud['sensors/list']['sensor'][0]['battery']=255
+    cloud['sensors/list']['sensor'][0]['data'].append({'name':'rtot','scale':0,'unit':'mm','value':12})
+    await entry.runtime_data['device'].async_refresh()
+    await entry.runtime_data['sensor'].async_refresh()
+    await hass.async_block_till_done()
+    cover='cover.telldus_connect_device10003'
+    battery='binary_sensor.telldus_connect_sensor10001_battery_low'
+    assert hass.states.get(cover).attributes['supported_features']==3
+    assert hass.states.get(battery).state=='on'
+    assert hass.states.get('sensor.telldus_connect_sensor10001_rtot').attributes['state_class']=='total_increasing'
+    cloud['sensors/list']['sensor'][0]['battery']=253
+    await entry.runtime_data['sensor'].async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(battery).state=='off'
+    cloud['sensors/list']['sensor'][0]['battery']=254
+    await entry.runtime_data['sensor'].async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(battery).state=='unknown'

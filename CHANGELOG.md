@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0 — Stage 7.6 extended device coverage prerelease
+
+- Capability-based discovery of brightness-only lights, directional covers and generic read-only binary sensors using existing bulk polling.
+- Strict brightness/state validation, optional stop support, no inferred physical cover position.
+- Extend explicit HTTP 429 retry/supersession to dim commands; short-lived non-replayed cover commands, prioritized STOP without bypassing cooldown.
+- Decode low/OK battery diagnostics when known; do not infer percentages from battery sentinel codes.
+- Rain total statistics, UV index measurement classification and compatible km/h wind units; preserve existing numeric fallback and entity identity.
+- Add mixed-inventory, scheduler and Home Assistant runtime fixtures. Physical validation of new hardware is pending.
+- Authentication, regular polling endpoints and adaptive learning unchanged.
+
 ## 0.8.4 — Production hardening prerelease
 - FIFO switch scheduling, five-second command spacing, ten-minute deadline, bounded explicit HTTP 429 retries and supersession of pending commands.
 - Persistent adaptive polling boundaries, with cautious re-probing after seven clean days.
