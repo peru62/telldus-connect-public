@@ -2,7 +2,7 @@
 
 An independent custom integration developed and maintained by Peter Rundberg for Telldus Live cloud devices and sensors, with automatic discovery, shared API rate limiting and adaptive polling.
 
-**Version 0.9.0 — public prerelease for extended device coverage.** New device categories have automated test coverage; physical validation is pending.
+**Version 1.0.0 — first stable release.** Extended device categories have automated test coverage; physical validation is pending.
 
 ## Features
 
@@ -69,4 +69,4 @@ Use the [distribution repository issues](https://github.com/peru62/telldus-conne
 
 ## Status and rights
 
-This release candidate uses manual credentials. Project-owned software is licensed under [MIT](LICENSE). The neutral cloud-sync icon is adapted from Pictogrammers Material Design Icons under Apache-2.0. See [RIGHTS.md](RIGHTS.md). No public application keys are included. Telldus and Home Assistant names identify the compatible services; no endorsement is implied.
+This release uses authorized personal credentials. Project-owned software is licensed under [MIT](LICENSE). The neutral cloud-sync icon is adapted from Pictogrammers Material Design Icons under Apache-2.0. See [RIGHTS.md](RIGHTS.md). No public application keys are included. Telldus and Home Assistant names identify the compatible services; no endorsement is implied.

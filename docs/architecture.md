@@ -1,4 +1,4 @@
-# Architecture — 0.9.0
+# Architecture — 1.0.0
 
 ```mermaid
 flowchart TD

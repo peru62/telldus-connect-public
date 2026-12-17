@@ -1,4 +1,4 @@
-# Stage 7.6 — v0.9.0 device coverage
+# v1.0.0 device coverage
 
 The reference behavior is the existing Home Assistant Telldus Live integration
 and the public molobrakos/tellduslive Python library. No vendor firmware or

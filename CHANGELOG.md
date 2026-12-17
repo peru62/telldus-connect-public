@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0 — First stable release
+
+- Promote the v0.9.0 integration to the first stable release, with no runtime behavior changes.
+- Update public installation and release documentation.
+- Retain manual credential authentication, adaptive polling, existing entity identities and documented device coverage limitations.
+- Automated validation covers extended device categories; real-hardware verification remains pending for those categories.
+
 ## 0.9.0 — Stage 7.6 extended device coverage prerelease
 
 - Capability-based discovery of brightness-only lights, directional covers and generic read-only binary sensors using existing bulk polling.

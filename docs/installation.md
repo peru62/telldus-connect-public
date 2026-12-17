@@ -2,10 +2,10 @@
 
 ## Marketplace installation
 
-Add the public custom repository and select the v0.9.0 prerelease when available; prereleases may require explicit selection. On Home Assistant Core 2026.12.0 or later:
+Add the public custom repository and select the v1.0.0 stable release. On Home Assistant Core 2026.12.0 or later:
 
 1. Open Settings → Marketplace and connect GitHub when prompted.
-2. Open the custom repositories menu, add `https://github.com/peru62/telldus-connect-public` as an integration, and install the selected prerelease.
+2. Open the custom repositories menu, add `https://github.com/peru62/telldus-connect-public` as an integration, and install the selected release.
 3. Follow any restart prompt, then open Settings → Devices & services → Add integration → Telldus Connect.
 4. Enter your own four Telldus credentials as described below. Do not reuse someone else's development credentials.
 

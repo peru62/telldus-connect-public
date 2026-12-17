@@ -1,6 +1,6 @@
 # Functional requirements and use cases
 
-| ID | Requirement | 0.9.0 status |
+| ID | Requirement | 1.0.0 status |
 |---|---|---|
 | R01 | Configure account via HA UI with four OAuth credentials | Working in earlier HA test |
 | R02 | Discover supported switches, lamps, covers, binary sensors and numerical measurements from bulk lists | Working in earlier HA test; new device categories simulated; hardware validation pending |
